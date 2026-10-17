@@ -6,7 +6,7 @@ An AI-powered university examination evaluation platform that analyzes student a
 - Frontend: React + Vite
 - Backend: Python + FastAPI
 - AI Service: OCR, NLP and answer evaluation
-- Database: PostgreSQL
+- Database: MySQL
 
 ## Team
 - Utkarsh: Frontend
