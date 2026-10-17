@@ -4,7 +4,7 @@ An AI-powered university examination evaluation platform that analyzes student a
 
 ## Modules
 - Frontend: React + Vite
-- Backend: Python + FastAPI
+- Backend: Python + FastAPI 
 - AI Service: OCR, NLP and answer evaluation
 - Database: MySQL
 
