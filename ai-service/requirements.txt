@@ -1,0 +1,23 @@
+fastapi
+uvicorn[standard]
+python-multipart
+
+# PDF Processing
+pypdf
+PyMuPDF
+
+# Image Processing
+Pillow
+opencv-python-headless
+numpy
+
+# Existing OCR Benchmark
+pytesseract
+
+# API Integration
+requests
+
+# Environment Variables
+python-dotenv
+
+google-genai

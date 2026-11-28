@@ -1,0 +1,121 @@
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from PIL import Image, UnidentifiedImageError
+from pypdf import PdfReader
+
+from app.core.config import (
+    ALLOWED_EXTENSIONS,
+    MAX_FILE_SIZE,
+    UPLOAD_DIR,
+)
+
+router = APIRouter(prefix="/api/v1/documents", tags=["Documents"])
+
+CHUNK_SIZE = 1024 * 1024  # 1 MB
+
+
+@router.post("/upload")
+async def upload_document(file: UploadFile = File(...)):
+    original_name = Path(file.filename or "").name
+    extension = Path(original_name).suffix.lower()
+
+    if extension not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=415,
+            detail="Only PDF, PNG, JPG and JPEG files are allowed.",
+        )
+
+    document_id = str(uuid4())
+    stored_path = UPLOAD_DIR / f"{document_id}{extension}"
+    total_size = 0
+
+    try:
+        with stored_path.open("wb") as destination:
+            while True:
+                chunk = await file.read(CHUNK_SIZE)
+
+                if not chunk:
+                    break
+
+                total_size += len(chunk)
+
+                if total_size > MAX_FILE_SIZE:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="File exceeds the 10 MB limit.",
+                    )
+
+                destination.write(chunk)
+
+        if total_size == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is empty.",
+            )
+
+        if extension == ".pdf":
+            reader = PdfReader(str(stored_path), strict=True)
+
+            if reader.is_encrypted:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Password-protected PDFs are not supported.",
+                )
+
+            page_count = len(reader.pages)
+
+            if page_count == 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="PDF contains no pages.",
+                )
+
+            document_type = "pdf"
+
+        else:
+            with Image.open(stored_path) as image:
+                image.verify()
+
+            with Image.open(stored_path) as image:
+                width, height = image.size
+
+            page_count = 1
+            document_type = "image"
+
+        return {
+            "document_id": document_id,
+            "filename": original_name,
+            "document_type": document_type,
+            "size_bytes": total_size,
+            "page_count": page_count,
+            "status": "uploaded",
+            "message": "Document uploaded and validated successfully.",
+        }
+
+    except HTTPException:
+        stored_path.unlink(missing_ok=True)
+        raise
+
+    except (
+        UnidentifiedImageError,
+        OSError,
+        ValueError,
+    ) as exc:
+        stored_path.unlink(missing_ok=True)
+
+        raise HTTPException(
+            status_code=400,
+            detail="File is invalid, corrupted, or cannot be processed.",
+        ) from exc
+
+    except Exception as exc:
+        stored_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to process the uploaded document.",
+        ) from exc
+
+    finally:
+        await file.close()
