@@ -1,4 +1,4 @@
-import re
+﻿import re
 
 from typing import Literal
 from pydantic import (
@@ -94,7 +94,7 @@ class StructuredQuestionAnswer(BaseModel):
         value = value.strip().upper()
 
         match = re.fullmatch(
-            r"(?:QUESTION|QUES|Q)\s*\.?\s*(\d+)",
+            r"(?:(?:QUESTION|QUES|Q)\s*\.?\s*)?(\d+)",
             value
         )
 
