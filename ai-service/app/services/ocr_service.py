@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import unicodedata
 from html import unescape
 
 import cv2
@@ -56,9 +57,10 @@ def preprocess_image(image_path: str) -> Image.Image:
 
 def calculate_text_quality(text: str) -> dict:
     """
-    Return heuristic OCR quality indicators.
-    HTML markup is excluded from symbol-ratio calculation.
-    This does not measure actual OCR accuracy.
+    Estimate OCR text quality using suspicious character detection.
+
+    Normal punctuation and mathematical symbols are not treated
+    as OCR noise. This heuristic does not measure actual OCR accuracy.
     """
 
     text = text.strip()
@@ -71,26 +73,26 @@ def calculate_text_quality(text: str) -> dict:
             "quality_flag": "no_text_detected",
         }
 
-    # Remove HTML tags before calculating text quality.
+    # Remove HTML markup and decode HTML entities.
     clean_text = re.sub(r"<[^>]+>", " ", text)
-
-    # Decode HTML entities such as &amp; and &nbsp;.
-    clean_text = unescape(clean_text)
-
-    clean_text = clean_text.strip()
-
-    useful_chars = sum(
-        character.isalnum()
-        for character in clean_text
-    )
+    clean_text = unescape(clean_text).strip()
 
     total_chars = sum(
         not character.isspace()
         for character in clean_text
     )
 
-    symbol_ratio = (
-        1 - useful_chars / total_chars
+    # Detect control, format, private-use, unassigned and
+    # replacement characters. Normal punctuation and math
+    # symbols are intentionally excluded.
+    suspicious_chars = sum(
+        unicodedata.category(character).startswith("C")
+        for character in clean_text
+        if not character.isspace()
+    )
+
+    suspicious_ratio = (
+        suspicious_chars / total_chars
         if total_chars
         else 0.0
     )
@@ -98,13 +100,81 @@ def calculate_text_quality(text: str) -> dict:
     return {
         "character_count": len(clean_text),
         "word_count": len(clean_text.split()),
-        "symbol_ratio": round(symbol_ratio, 3),
+        "symbol_ratio": round(suspicious_ratio, 3),
         "quality_flag": (
             "text_extracted_review_recommended"
-            if symbol_ratio > 0.10
+            if suspicious_ratio > 0.02
             else "text_extracted_accuracy_unverified"
         ),
     }
+
+
+
+def calculate_tesseract_confidence(
+    image: Image.Image,
+    language: str = "eng",
+    psm: int = 6,
+) -> dict:
+    """Calculate word-level confidence metrics from Tesseract."""
+
+    data = pytesseract.image_to_data(
+        image,
+        lang=language,
+        config=f"--oem 3 --psm {psm}",
+        output_type=pytesseract.Output.DICT,
+    )
+
+    confidences = []
+
+    for word, confidence in zip(
+        data["text"],
+        data["conf"],
+    ):
+        if not str(word).strip():
+            continue
+
+        try:
+            confidence = float(confidence)
+        except (ValueError, TypeError):
+            continue
+
+        # Tesseract uses negative confidence for non-word entries.
+        if confidence >= 0:
+            confidences.append(confidence)
+
+    if not confidences:
+        return {
+            "provider": "tesseract",
+            "recognized_words": 0,
+            "average_confidence": None,
+            "median_confidence": None,
+            "minimum_confidence": None,
+            "maximum_confidence": None,
+            "confidence_below_90_count": 0,
+            "confidence_below_70_count": 0,
+            "status": "confidence_unavailable",
+        }
+
+    return {
+        "provider": "tesseract",
+        "recognized_words": len(confidences),
+        "average_confidence": round(
+            sum(confidences) / len(confidences), 2
+        ),
+        "median_confidence": round(
+            float(np.median(confidences)), 2
+        ),
+        "minimum_confidence": round(min(confidences), 2),
+        "maximum_confidence": round(max(confidences), 2),
+        "confidence_below_90_count": sum(
+            value < 90 for value in confidences
+        ),
+        "confidence_below_70_count": sum(
+            value < 70 for value in confidences
+        ),
+        "status": "available",
+    }
+
 
 def extract_image_text(
     image_path: str,
@@ -129,6 +199,26 @@ def extract_image_text(
         config=f"--oem 3 --psm {psm}",
     ).strip()
 
+    try:
+        confidence = calculate_tesseract_confidence(
+            image,
+            language=language,
+            psm=psm,
+        )
+    except Exception as exc:
+        print(f"Tesseract confidence calculation failed: {exc}")
+        confidence = {
+            "provider": "tesseract",
+            "recognized_words": 0,
+            "average_confidence": None,
+            "median_confidence": None,
+            "minimum_confidence": None,
+            "maximum_confidence": None,
+            "confidence_below_90_count": 0,
+            "confidence_below_70_count": 0,
+            "status": "confidence_unavailable",
+        }
+
     return {
         "text": text,
         "language": language,
@@ -136,6 +226,7 @@ def extract_image_text(
         "psm": psm,
         "preprocessing": "grayscale_clahe_denoise",
         "quality": calculate_text_quality(text),
+        "confidence": confidence,
     }
 
 

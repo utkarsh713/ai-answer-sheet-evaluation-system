@@ -1,4 +1,4 @@
-import os
+﻿import os
 import re
 import time
 
@@ -210,6 +210,7 @@ def validate_source_grounding(result, source_text):
 
         pattern = (
             r"^\s*"
+            r"(?:\#{1,6}\s*)?"
             r"(?:QUESTION|QUES|Q|ANSWER|ANS)"
             r"(?:\s+NO\.?)?"
             r"\s*\.?\s*"
