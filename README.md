@@ -105,6 +105,6 @@ Individual modules, integrations, and evaluation capabilities will be implemente
 
 <div align="center">
 
-**Developed by [S GOSWAMI](https://www.linkedin.com/in/sujal-goswami-bb5704353) , [U BARNWAL](https://www.linkedin.com/in/utkarsh-barnwal-1a711b33a) & [S BANIK](https://linkedin.com/in/saratbanik)**
+**Developed by [S GOSWAMI](https://www.linkedin.com/in/sujal-goswami-bb5704353), [U BARNWAL](https://www.linkedin.com/in/utkarsh-barnwal-1a711b33a) & [S BANIK](https://linkedin.com/in/saratbanik)**
 
 </div>
