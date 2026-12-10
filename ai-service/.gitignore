@@ -1,0 +1,18 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# IDE
+.vscode/
+# Additional virtual environments
+.venv-trocr/
+
+# Uploaded student documents and runtime files
+storage/uploads/

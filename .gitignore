@@ -19,3 +19,39 @@ dist/
 # Private examination data
 uploads/
 student-copies/
+# Python AI service local environment
+ai-service/.env
+ai-service/.venv/
+ai-service/__pycache__/
+ai-service/**/__pycache__/
+ai-service/storage/uploads/*
+!ai-service/storage/uploads/.gitkeep
+
+# Local environment and secrets
+**/.env
+!**/.env.example
+
+# Build and runtime files
+**/target/
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/.venv/
+**/*.log
+
+# Private uploaded examination files
+backend/backend/storage/exams/
+ai-service/storage/uploads/
+
+# Local test and verification artifacts
+/marks_check.png
+/paper_verified.txt
+
+# Local backup files
+*.bak
+*.before-*.bak
+*backup*.xml
+
+# Temporary and historical backup files
+**/*backup*
+**/*.bak*

@@ -1,0 +1,1 @@
+ALTER TABLE published_results MODIFY COLUMN grade VARCHAR(5) NULL;
