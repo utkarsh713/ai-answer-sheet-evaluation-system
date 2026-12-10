@@ -102,3 +102,9 @@ AI-generated marks are suggestions and must be validated through faculty review 
 Currently under development.
 
 Individual modules, integrations, and evaluation capabilities will be implemented and tested progressively.
+
+<div align="center">
+
+**Developed by [S GOSWAMI](https://www.linkedin.com/in/sujal-goswami-bb5704353), [U BARNWAL](https://www.linkedin.com/in/utkarsh-barnwal-1a711b33a) & [S BANIK](https://linkedin.com/in/saratbanik)**
+
+</div>
